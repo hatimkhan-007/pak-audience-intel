@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}Import history{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Import history</h1><p>Every file you imported, with what was accepted, rejected or skipped as a duplicate. Re-importing an identical file is refused.</p></div></div>
+<div class="card">{% if not jobs %}<div class="empty">No imports yet.</div>{% else %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Type</th><th>File</th><th>Status</th><th class="num">Rows</th><th class="num">Accepted</th><th class="num">Rejected</th><th class="num">Duplicates</th><th></th></tr></thead><tbody>
+{% for j in jobs %}<tr><td class="nowrap">{{ j.started_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ j.kind }}</td><td>{{ j.filename }}</td><td><span class="badge {{ 'b-failed' if j.status=='failed' else 'b-ok' if j.status=='completed' else 'b-paused' }}">{{ j.status }}</span></td>
+<td class="num">{{ '{:,}'.format(j.rows_total) }}</td><td class="num">{{ '{:,}'.format(j.rows_accepted) }}</td><td class="num">{{ '{:,}'.format(j.rows_rejected) }}</td><td class="num">{{ '{:,}'.format(j.rows_duplicate) }}</td><td><a class="btn sm" href="{{ url_for('imports.detail', job_id=j.id) }}">Details</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}</div>
+{% endblock %}
