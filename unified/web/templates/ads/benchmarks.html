@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from '_macros.html' import chart %}{% from '_ui.html' import csrf %}{% block title %}Benchmarks{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Framework benchmarks</h1><p>Measured execution time, memory and throughput of Pandas, simulated MapReduce and PySpark on your datasets. Nothing here is estimated.</p></div><a class="btn" href="{{ url_for('ads.overview') }}">← Campaigns</a></div>
+{% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+<div class="card"><h2>Run a benchmark</h2>{% if not datasets %}<div class="empty">Generate or import a dataset first.</div>{% else %}
+<form method="post" action="{{ url_for('ads.run_benchmark') }}" class="stack">{{ csrf() }}<div class="form-row">
+<label>Dataset<select name="dataset_id">{% for d in datasets %}<option value="{{ d.id }}">{{ d.name }} ({{ '{:,}'.format(d.record_count) }})</option>{% endfor %}</select></label>
+<label>Trials (1-3)<input type="number" name="trials" value="1" min="1" max="3"></label></div>
+<div>{% for e in engines %}<label class="small"><input type="checkbox" name="engines" value="{{ e }}" {{ 'checked' if e!='pyspark' }}> {{ e }}</label> {% endfor %}</div>
+<button class="btn primary" type="submit">Run benchmark</button><span class="hint">Runs in isolated worker processes and may take a minute. PySpark is skipped automatically when Java or PySpark is not installed on the server.</span></form>{% endif %}</div>
+{% if chart_cfg %}<div class="card" style="margin-top:16px"><h2>Processing time by dataset size (seconds)</h2>{{ chart('b_time', chart_cfg) }}</div>{% endif %}
+<div class="card" style="margin-top:16px"><h2>Stored results</h2>{% if not results %}<div class="empty">No benchmark results yet.</div>{% else %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Framework</th><th class="num">Records</th><th>Status</th><th class="num">Seconds</th><th class="num">Start-up s</th><th class="num">Peak MB</th><th class="num">Records/s</th></tr></thead><tbody>
+{% for r in results %}<tr><td class="nowrap">{{ r.benchmarked_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ r.framework }}</td><td class="num">{{ '{:,}'.format(r.dataset_size) }}</td><td>{{ r.status }}{% if r.details and r.details.get('detail') %}<div class="muted small">{{ r.details.get('detail') }}</div>{% endif %}</td>
+<td class="num">{{ '%.3f'|format(r.duration_seconds) if r.duration_seconds is not none else '—' }}</td><td class="num">{{ '%.2f'|format(r.startup_seconds) if r.startup_seconds else '—' }}</td><td class="num">{{ '%.0f'|format(r.memory_mb) if r.memory_mb is not none else '—' }}</td><td class="num">{{ '{:,.0f}'.format(r.throughput_rps) if r.throughput_rps else '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</div>
+{% endblock %}
