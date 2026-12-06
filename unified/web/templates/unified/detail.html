@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_macros.html' import chart, kpi %}{% from '_ui.html' import money, ratio %}{% block title %}Combined view{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>{{ data.campaign.external_key }} ↔ {{ data.video.title or data.video.video_id }}</h1><p>Observed sentiment and campaign performance for a link you created{% if data.mapping.note %}: “{{ data.mapping.note }}”{% endif %}.</p></div><a class="btn" href="{{ url_for('unified.overview') }}">← Combined analytics</a></div>
+{% for c in data.caveats %}<div class="alert warn" role="note">{{ c }}</div>{% endfor %}
+{% if data.periods_overlap is false %}<div class="alert warn">The comment period ({{ data.comment_period[0].strftime('%Y-%m-%d') }} to {{ data.comment_period[1].strftime('%Y-%m-%d') }}) and the campaign period ({{ data.campaign_period[0] }} to {{ data.campaign_period[1] }}) do not overlap, so the two time series cannot be compared directly.</div>{% endif %}
+<h2>Audience sentiment <span class="badge b-ok">observed</span></h2>
+<div class="grid g4" style="margin-bottom:16px">{{ kpi('Comments', '{:,}'.format(data.distribution.total)) }}{{ kpi('Positive', '%.1f%%'|format(data.distribution.pct.Positive)) }}{{ kpi('Neutral', '%.1f%%'|format(data.distribution.pct.Neutral)) }}{{ kpi('Negative', '%.1f%%'|format(data.distribution.pct.Negative)) }}</div>
+<h2>Campaign performance <span class="badge b-ok">observed</span> {% if data.campaign.budget_is_simulated %}<span class="sim-tag">SIMULATED DATA</span>{% endif %}</h2>
+{% set p = data.performance %}
+<div class="grid g4" style="margin-bottom:16px">{{ kpi('Impressions', money(p.impressions)) }}{{ kpi('Clicks', money(p.clicks), 'CTR ' ~ ratio(p.ctr, '%')) }}{{ kpi('Conversions', money(p.conversions), 'CPA ' ~ money(p.cpa, 2)) }}{{ kpi('ROAS', ratio(p.roas), 'spend ' ~ money(p.spend) ~ ' · revenue ' ~ money(p.revenue)) }}</div>
+<div class="grid g2">
+  <div class="card"><h2>Sentiment distribution</h2>{{ chart('u_dist', charts.dist) }}</div>
+  <div class="card"><h2>Sentiment over time</h2>{% if data.trend.series %}{{ chart('u_trend', charts.trend) }}{% else %}<div class="empty">No timestamps on the comments.</div>{% endif %}</div>
+  <div class="card"><h2>Spend and revenue over time</h2>{% if data.campaign_series %}{{ chart('u_money', charts.money) }}{% else %}<div class="empty">No performance rows.</div>{% endif %}</div>
+  <div class="card"><h2>Clicks and conversions over time</h2>{% if data.campaign_series %}{{ chart('u_funnel', charts.funnel) }}{% else %}<div class="empty">No performance rows.</div>{% endif %}</div>
+</div>
+{% endblock %}
