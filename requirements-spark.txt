@@ -1,0 +1,2 @@
+# Optional: enables the PySpark engine in the benchmarks (needs Java 17+ on the machine).
+pyspark>=3.5
