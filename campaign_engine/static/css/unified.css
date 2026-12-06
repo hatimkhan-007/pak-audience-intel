@@ -1,0 +1,23 @@
+/* Components added by the unified (PostgreSQL, authenticated) layer. Re-uses the base theme variables. */
+.auth-wrap{max-width:440px;margin:6vh auto;padding:0 16px}
+.auth-card{padding:26px}
+.stack{display:grid;gap:14px}
+.stack label{display:grid;gap:5px;font-weight:600;font-size:.9rem}
+.stack input[type=email],.stack input[type=password],.stack input[type=text],.stack input[type=number],.stack input[type=date],.stack select,.stack input[type=file]{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.stack .hint,.hint{font-weight:400;color:var(--muted);font-size:.8rem}
+.field-error{color:var(--bad);font-weight:500;font-size:.82rem}
+.pw{display:flex;gap:8px;align-items:center}.pw input{flex:1}
+.alert{padding:10px 14px;border-radius:10px;margin:0 0 14px;border:1px solid var(--line);font-size:.92rem}
+.alert.ok{background:#dff5e9;color:#18704a;border-color:#a9dfc2}.alert.bad{background:#fde4e8;color:#a3263c;border-color:#f3b6c1}
+.alert.warn{background:#fff1d1;color:#8a5a00;border-color:#f2d08a}.alert.info{background:#e1efff;color:#25508f;border-color:#b6d2f7}
+[data-theme=dark] .alert.ok{background:#173a2b;color:#7fe0b0;border-color:#24604a}[data-theme=dark] .alert.bad{background:#47202a;color:#ff9db0;border-color:#6b2c3a}
+[data-theme=dark] .alert.warn{background:#44371a;color:#ffd47a;border-color:#5a4719}[data-theme=dark] .alert.info{background:#1d3250;color:#a7c8ff;border-color:#2c4a75}
+.form-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.form-row>*{flex:1 1 180px}
+.inline-form{display:inline}.btn.danger{border-color:var(--bad);color:var(--bad)}.btn.danger:hover{background:#fde4e8}
+.b-active{background:#dff5e9;color:#18704a}.b-paused{background:#fff1d1;color:#8a5a00}.b-completed{background:#eaeef1;color:#46535e}.b-draft{background:#e1efff;color:#25508f}
+.b-failed{background:#fde4e8;color:#a3263c}.b-running{background:#e1efff;color:#25508f}.b-ok{background:#dff5e9;color:#18704a}
+.sim-tag{font-size:.72rem;font-weight:700;letter-spacing:.05em;color:#8a5a00;background:#fff1d1;border:1px solid #f2d08a;border-radius:6px;padding:1px 6px}
+.preview{max-width:440px}.preview img{max-width:100%}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.auth-wrap{margin:2vh auto}}
+.rejects td{font-size:.82rem}
