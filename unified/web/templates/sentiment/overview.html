@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% from '_macros.html' import kpi, sent %}{% block title %}Your YouTube sentiment{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>YouTube sentiment <span class="badge b-ok">your data</span></h1>
+<p>Videos and comments you imported from the Project 1 analyzer. Everything here is stored in PostgreSQL and visible only to your account.</p></div></div>
+{% if error %}<div class="alert bad" role="alert">{{ error }}{% for f, es in errors.items() %}<br><small>{{ f }}: {{ es|join(' ') }}</small>{% endfor %}</div>{% endif %}
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card"><h2>Import classified comments</h2>
+    <form method="post" action="{{ url_for('sentiment.import_comments') }}" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <label>Analysis method<input type="text" name="method" value="{{ default_method }}" maxlength="200" required><span class="hint">Recorded with the analysis. Original labels are kept as supplied.</span></label>
+      <button class="btn primary" type="submit">Import comments</button>
+      <span class="hint">Needs comment_id, video_id, comment, sentiment. Optional: clean_comment, published_at, like_count, reply_count, sentiment_score, confidence. Commenter names are not stored.</span>
+    </form></div>
+  <div class="card"><h2>Import video metadata</h2>
+    <form method="post" action="{{ url_for('sentiment.import_metadata') }}" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="btn" type="submit">Import metadata</button>
+      <span class="hint">Columns: video_id, title, channel_id, channel_name, url, published_at.</span>
+    </form></div>
+  <div class="card"><h2>Import aggregated results</h2>
+    <form method="post" action="{{ url_for('sentiment.import_results') }}" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="btn" type="submit">Import results</button>
+      <span class="hint">Columns: video_id, positive_count, neutral_count, negative_count[, method, analyzed_at].</span>
+    </form></div>
+</div>
+<div class="card"><h2>Your videos</h2>
+{% if not videos %}<div class="empty">No videos yet. Import your Project 1 <code>classified_comments.csv</code> above.</div>{% else %}
+<div class="tablewrap"><table><thead><tr><th>Video</th><th class="num">Comments</th><th>Latest analysis</th><th class="num">Positive</th><th class="num">Neutral</th><th class="num">Negative</th><th></th></tr></thead><tbody>
+{% for v in videos %}<tr>
+  <td><a href="{{ url_for('sentiment.video_detail', video_id=v.video.id) }}"><strong>{{ v.video.title or v.video.video_id }}</strong></a><div class="muted small">{{ v.video.video_id }}{% if v.video.channel_name %} · {{ v.video.channel_name }}{% endif %}</div></td>
+  <td class="num">{{ '{:,}'.format(v.comments) }}</td>
+  <td>{{ v.latest.analyzed_at.strftime('%Y-%m-%d') if v.latest else '—' }}</td>
+  <td class="num">{{ '%.1f'|format(v.latest.positive_pct) ~ '%' if v.latest else '—' }}</td>
+  <td class="num">{{ '%.1f'|format(v.latest.neutral_pct) ~ '%' if v.latest else '—' }}</td>
+  <td class="num">{{ '%.1f'|format(v.latest.negative_pct) ~ '%' if v.latest else '—' }}</td>
+  <td><a class="btn sm" href="{{ url_for('sentiment.video_detail', video_id=v.video.id) }}">Open</a></td></tr>{% endfor %}
+</tbody></table></div>{% endif %}</div>
+{% endblock %}
