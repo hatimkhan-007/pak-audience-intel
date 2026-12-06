@@ -4,8 +4,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Audience & Campaign Intelligence{% endblock %} · Lahore Lawn Campaign Engine</title>
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/unified.css') }}">
+<script nonce="{{ csp_nonce }}">try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -26,10 +28,15 @@
       <div class="nav-label">Data</div>
       {{ item('posts_list','Posts (Table A)','posts','posts') }}
       {{ item('comments_list','Comments (Table B)','comments','comments') }}
-      {{ item('youtube','YouTube sentiment (real)','audience','youtube', False) }}
+      {{ item('youtube','YouTube sample (legacy)','audience','youtube', False) }}
       {{ item('database_page','Database & SQL','db','database', False) }}
       {{ item('analyze_page','Try the classifier','try','analyze', False) }}
       {{ item('about','Method & data','info','about', False) }}
+      <div class="nav-label">Your private workspace</div>
+      {{ item('sentiment.overview','YouTube sentiment','audience','sentiment', False) }}
+      {{ item('ads.overview','Ad campaigns','content','ads', False) }}
+      {{ item('unified.overview','Combined analytics','segments','unified', False) }}
+      {{ item('imports.history','Import history','db','imports', False) }}
     </nav>
   </aside>
   <div class="main">
@@ -38,7 +45,13 @@
         <button class="btn sm menu-btn" id="menuBtn" aria-label="Open menu">{{ icon('menu') }}</button>
         {% for s in sources %}<span class="badge-src{{ ' real' if s.provenance=='observed' }}" title="{{ 'Generated for demonstration - not real measurements' if s.provenance=='simulated' else 'Collected from public posts' }}">{{ s.n|num }} {{ s.provenance }} post{{ '' if s.n==1 else 's' }}</span>{% endfor %}
       </div>
-      <button class="btn sm" id="themeBtn" aria-label="Toggle light / dark theme">{{ icon('sun') }} Theme</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn sm" id="themeBtn" aria-label="Toggle light / dark theme">{{ icon('sun') }} Theme</button>
+        {% if current_user %}
+        <a class="btn sm" href="{{ url_for('auth.account') }}" title="Account">{{ current_user.full_name.split(' ')[0] }}</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm" type="submit">Sign out</button></form>
+        {% endif %}
+      </div>
     </header>
     <main class="content" id="main">
       {% if page in ['dashboard','content','audience','anomalies','segments','posts','comments'] %}
