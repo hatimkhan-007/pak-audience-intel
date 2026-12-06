@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from '_macros.html' import kpi %}{% block title %}Import details{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Import: {{ job.filename }}</h1><p>{{ job.kind }} · {{ job.started_at.strftime('%Y-%m-%d %H:%M UTC') }} · <span class="badge {{ 'b-failed' if job.status=='failed' else 'b-ok' if job.status=='completed' else 'b-paused' }}">{{ job.status }}</span></p></div><a class="btn" href="{{ url_for('imports.history') }}">← History</a></div>
+{% if job.error_message %}<div class="alert bad" role="alert">{{ job.error_message }} <strong>Nothing from this file was saved.</strong></div>{% endif %}
+<div class="grid g4" style="margin-bottom:16px">{{ kpi('Rows read', '{:,}'.format(job.rows_total)) }}{{ kpi('Accepted', '{:,}'.format(job.rows_accepted), 'saved to PostgreSQL') }}{{ kpi('Rejected', '{:,}'.format(job.rows_rejected), 'invalid rows') }}{{ kpi('Duplicates', '{:,}'.format(job.rows_duplicate), 'skipped') }}</div>
+<div class="card"><h2>Summary</h2><p class="small">File checksum (SHA-256): <code>{{ job.file_sha256 }}</code></p>
+{% if job.summary %}<pre class="small">{{ job.summary|tojson(indent=2) }}</pre>{% endif %}
+<p><a class="btn sm" href="{{ url_for('sentiment.overview') }}">YouTube sentiment</a> <a class="btn sm" href="{{ url_for('ads.overview') }}">Ad campaigns</a></p></div>
+{% if rejections %}<div class="card" style="margin-top:16px"><h2>Rejected and skipped rows <a class="btn sm" href="{{ url_for('imports.rejections_csv', job_id=job.id) }}">Download CSV</a></h2><p class="muted small">Showing up to 200. Row numbers refer to the file (header is row 1).</p>
+<div class="tablewrap rejects"><table><thead><tr><th class="num">Row</th><th>Reason</th><th>Excerpt</th></tr></thead><tbody>{% for r in rejections %}<tr><td class="num">{{ r.row_number }}</td><td>{{ r.reason }}</td><td>{{ r.raw_excerpt or '' }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% endblock %}
