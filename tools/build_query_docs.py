@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Generate docs/DATABASE_QUERIES.md.
-
 Every SQL statement below is EXECUTED against a scratch copy of data/campaign.db while the document is built,
 so the document only ever contains queries that actually run. INSERT / UPDATE / DELETE statements run inside
 a transaction that is rolled back; the real database is never modified.
