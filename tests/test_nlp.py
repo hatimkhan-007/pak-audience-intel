@@ -1,6 +1,5 @@
 import pytest
 from campaign_engine import nlp
-
 @pytest.mark.parametrize("text,topic", [
     ("Price please?", "Price inquiry"), ("Is this available in Karachi?", "Availability"),
     ("Very beautiful dress!", "Praise"), ("Price bohat zyada hai.", "Price concern"),
