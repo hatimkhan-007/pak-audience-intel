@@ -32,3 +32,4 @@ def test_frames_derive_metrics(built):
     assert fashion["engagement_rate"].notna().all() and len(comments) > 1000
     assert posts.loc[posts["platform"] == "YouTube", "engagement_rate"].isna().all()   # no followers/likes -> no rate
     assert abs(fashion["er_index"].median() - 1) < 0.2
+
