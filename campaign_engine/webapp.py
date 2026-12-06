@@ -23,7 +23,7 @@ def r(x, n=2):
     return round(float(x), n)
 
 
-def create_app():
+def create_app(unified_config=None, unified_engine=None):
     app = Flask(__name__)
     app.json.sort_keys = False
 
@@ -471,4 +471,6 @@ def create_app():
     def err(e):
         return render_template("error.html", page="", code=500, msg="Something went wrong on our side."), 500
 
+    from unified.web import init_unified
+    init_unified(app, unified_config, unified_engine)
     return app
