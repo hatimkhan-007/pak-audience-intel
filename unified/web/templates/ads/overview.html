@@ -1,0 +1,49 @@
+{% extends 'base.html' %}{% from '_macros.html' import chart, kpi %}{% from '_ui.html' import status, money, ratio, csrf %}{% block title %}Ad campaigns{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Ad campaigns <span class="badge b-ok">your data</span></h1>
+<p>Campaigns, creatives and performance imported or generated into your account. <span class="sim-tag">SIMULATED</span> Generated datasets, budgets and creatives are not real advertising.</p></div>
+<div><a class="btn" href="{{ url_for('ads.optimization') }}">Budget optimization</a> <a class="btn" href="{{ url_for('ads.benchmarks') }}">Benchmarks</a></div></div>
+{% if error %}<div class="alert bad" role="alert">{{ error }}{% for f, es in errors.items() %}<br><small>{{ f }}: {{ es|join(' ') }}</small>{% endfor %}</div>{% endif %}
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card"><h2>Generate simulated dataset</h2>
+    <form method="post" action="{{ url_for('ads.generate_dataset') }}" class="stack">{{ csrf() }}
+      <label>Records<input type="number" name="records" value="100000" min="1000" max="{{ max_records }}" step="1000" required><span class="hint">Between 1,000 and {{ '{:,}'.format(max_records) }} here. Millions of records: use the command line.</span></label>
+      <label>Seed<input type="number" name="seed" value="42" min="0"></label>
+      <label>Name (optional)<input type="text" name="name" maxlength="200"></label>
+      <button class="btn primary" type="submit">Generate and import</button></form></div>
+  <div class="card"><h2>Import a campaign dataset</h2>
+    <form method="post" action="{{ url_for('ads.import_dataset') }}" enctype="multipart/form-data" class="stack">{{ csrf() }}
+      <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <label>Name (optional)<input type="text" name="name" maxlength="200"></label>
+      <button class="btn" type="submit">Import dataset</button>
+      <span class="hint">Columns: date, campaign, platform, audience, impressions, clicks, spend, conversions, revenue, age, gender, city, device. The raw file is kept on disk; PostgreSQL stores metadata, campaigns and daily performance.</span></form></div>
+  <div class="card"><h2>Import daily performance</h2>
+    <form method="post" action="{{ url_for('ads.import_performance') }}" enctype="multipart/form-data" class="stack">{{ csrf() }}
+      <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="btn" type="submit">Import performance</button>
+      <span class="hint">Columns: campaign_key, date, impressions, clicks, conversions, spend, revenue. Campaigns must already exist.</span></form></div>
+</div>
+{% if datasets %}<div class="card" style="margin-bottom:16px"><h2>Datasets</h2><div class="tablewrap"><table><thead><tr><th>Name</th><th class="num">Records</th><th>Source</th><th>Period</th><th>Created</th><th></th></tr></thead><tbody>
+{% for d in datasets %}<tr><td><a href="{{ url_for('ads.overview', dataset=d.id) }}">{{ d.name }}</a></td><td class="num">{{ '{:,}'.format(d.record_count) }}</td><td>{{ d.source_kind }}{% if d.seed is not none %} (seed {{ d.seed }}){% endif %}</td>
+<td class="nowrap">{{ d.meta.get('date_min','') }} → {{ d.meta.get('date_max','') }}</td><td>{{ d.created_at.strftime('%Y-%m-%d') }}</td>
+<td><form method="post" action="{{ url_for('ads.delete_dataset', dataset_id=d.id) }}" class="inline-form">{{ csrf() }}<label class="small"><input type="checkbox" name="delete_campaigns"> with campaigns</label> <button class="btn sm danger" type="submit">Delete</button></form></td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% if rows %}
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card"><h2>ROAS by platform</h2>{{ chart('a_roas', charts.roas) }}</div>
+  <div class="card"><h2>Spend vs revenue</h2>{{ chart('a_spend', charts.spend) }}</div>
+  <div class="card"><h2>CTR by platform</h2>{{ chart('a_ctr', charts.ctr) }}</div>
+</div>{% endif %}
+<div class="card"><h2>Campaigns {% if platform %}<span class="muted">· {{ platform }}</span>{% endif %}</h2>
+{% if not rows %}<div class="empty">No campaigns yet. Generate or import a dataset, or create one below.</div>{% else %}
+<div class="tablewrap"><table><thead><tr><th>Campaign</th><th>Platform</th><th>Objective</th><th>Status</th><th class="num">Budget</th><th class="num">Spend</th><th class="num">Revenue</th><th class="num">ROAS</th><th class="num">CTR %</th><th class="num">CPA</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('ads.campaign_detail', campaign_id=r.campaign.id) }}"><strong>{{ r.campaign.external_key }}</strong></a><div class="muted small">{{ r.campaign.target_audience or '' }}</div></td><td>{{ r.campaign.platform }}</td><td>{{ r.campaign.objective }}</td><td>{{ status(r.campaign.status) }}</td>
+<td class="num">{{ money(r.campaign.budget) }}{% if r.campaign.budget_is_simulated %}<sup title="Simulated planning budget">*</sup>{% endif %}</td><td class="num">{{ money(r.spend) }}</td><td class="num">{{ money(r.revenue) }}</td><td class="num">{{ ratio(r.roas) }}</td><td class="num">{{ ratio(r.ctr, '') }}</td><td class="num">{{ money(r.cpa, 2) }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted small">* simulated planning budget · values are observed totals from stored daily performance.</p>{% endif %}</div>
+<div class="card" style="margin-top:16px"><h2>Create a campaign</h2>
+<form method="post" action="{{ url_for('ads.create_campaign') }}" class="stack">{{ csrf() }}
+<div class="form-row"><label>Name<input type="text" name="name" value="{{ form.get('name','') }}" required maxlength="200"></label><label>Platform<input type="text" name="platform" value="{{ form.get('platform','') }}" list="plats" required maxlength="40"><datalist id="plats"><option>Facebook</option><option>Instagram</option><option>Google</option><option>TikTok</option><option>YouTube</option></datalist></label>
+<label>Objective<input type="text" name="objective" value="{{ form.get('objective','') }}" required maxlength="60"></label><label>Target audience<input type="text" name="target_audience" value="{{ form.get('target_audience','') }}" maxlength="120"></label></div>
+<div class="form-row"><label>Status<select name="status">{% for s in status_options %}<option {{ 'selected' if form.get('status','Draft')==s }}>{{ s }}</option>{% endfor %}</select></label><label>Budget<input type="number" name="budget" min="0" step="0.01" value="{{ form.get('budget','0') }}"></label>
+<label>Start<input type="date" name="start_date" value="{{ form.get('start_date','') }}"></label><label>End<input type="date" name="end_date" value="{{ form.get('end_date','') }}"></label><label>Key (optional)<input type="text" name="external_key" maxlength="64" value="{{ form.get('external_key','') }}"></label></div>
+<button class="btn" type="submit">Create campaign</button></form></div>
+{% endblock %}
