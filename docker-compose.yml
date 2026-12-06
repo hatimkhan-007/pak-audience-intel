@@ -1,0 +1,12 @@
+# Local PostgreSQL for development:  docker compose up -d db
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: campaign
+      POSTGRES_PASSWORD: campaign_dev_password
+      POSTGRES_DB: audience_intel
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes:
+  pgdata:
