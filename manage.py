@@ -6,6 +6,13 @@
   python manage.py analyze          re-run clustering / anomalies / recommendations
   python manage.py import-youtube [--csv path]   add YouTube comments from the sentiment analyzer
   python manage.py import --posts posts.csv --comments comments.csv --source "My scrape" --url https://...
+
+Unified PostgreSQL layer (needs DATABASE_URL):
+  python manage.py migrate                          apply database migrations (alembic upgrade head)
+  python manage.py create-user --email you@x.com --name "Your Name" [--admin]   (password is prompted)
+  python manage.py import-comments --email you@x.com --csv classified_comments.csv --method "..."
+  python manage.py generate-dataset --email you@x.com --records 10000000 [--seed 42]   (large datasets, no web limit)
+  python manage.py purge                            delete expired sessions and old rate-limit rows
 """
 import argparse, sys
 from campaign_engine import config, pipeline, database as db
@@ -23,6 +30,14 @@ def main():
     i.add_argument("--posts", required=True); i.add_argument("--comments", required=True)
     i.add_argument("--source", required=True); i.add_argument("--url", default=None)
     i.add_argument("--collected", default=config.COLLECTION_DATE); i.add_argument("--permission", default="Check platform terms before redistributing")
+    sub.add_parser("migrate", help="apply PostgreSQL schema migrations")
+    u = sub.add_parser("create-user", help="create an account (password is read from the terminal, never from arguments)")
+    u.add_argument("--email", required=True); u.add_argument("--name", required=True); u.add_argument("--admin", action="store_true")
+    c = sub.add_parser("import-comments", help="import a Project 1 classified_comments.csv for a user")
+    c.add_argument("--email", required=True); c.add_argument("--csv", required=True); c.add_argument("--method", required=True)
+    g = sub.add_parser("generate-dataset", help="generate and import a simulated campaign dataset of any size for a user")
+    g.add_argument("--email", required=True); g.add_argument("--records", type=int, required=True); g.add_argument("--seed", type=int, default=42)
+    sub.add_parser("purge", help="remove expired sessions and old rate-limit rows")
     a = ap.parse_args()
 
     if a.cmd == "setup":
@@ -31,6 +46,9 @@ def main():
         from campaign_engine.webapp import create_app
         if not config.DB_PATH.exists():
             print("No database yet - building one first ..."); pipeline.build()
+        from unified.config import load_settings
+        if a.debug and load_settings().is_production:
+            sys.exit("Refusing to run with --debug when APP_ENV=production.")
         create_app().run(host=a.host, port=a.port, debug=a.debug)
     elif a.cmd == "analyze":
         conn = db.connect(); print(pipeline.run_analysis(conn)); conn.close()
@@ -40,6 +58,9 @@ def main():
     elif a.cmd == "import":
         from campaign_engine.importer import import_csv
         print(import_csv(a.posts, a.comments, a.source, a.url, a.collected, a.permission))
+    elif a.cmd in {"migrate", "create-user", "import-comments", "generate-dataset", "purge"}:
+        from unified import cli
+        return cli.run(a)
 
 
 if __name__ == "__main__":
