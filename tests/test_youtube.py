@@ -2,7 +2,6 @@ import sqlite3
 import pandas as pd
 from campaign_engine import config, importer
 
-
 def test_all_youtube_comments_stored_with_original_labels(built):
     src = pd.read_csv(config.YOUTUBE_CSV)
     conn = sqlite3.connect(built)
