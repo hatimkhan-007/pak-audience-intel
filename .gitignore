@@ -5,3 +5,10 @@ venv/
 .venv/
 .env
 *.log
+
+# Unified layer: uploaded/generated files and local secrets
+storage/
+.env.*
+!.env.example
+*.rar
+*.zip
