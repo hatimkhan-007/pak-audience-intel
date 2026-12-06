@@ -1,0 +1,51 @@
+{% extends 'base.html' %}{% from '_macros.html' import chart, kpi, sent, txt %}{% from '_ui.html' import upager %}{% block title %}{{ video.title or video.video_id }}{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>{{ video.title or ('Video ' ~ video.video_id) }}</h1>
+<p>{{ video.video_id }}{% if video.channel_name %} · {{ video.channel_name }}{% endif %}{% if video.url %} · <a href="{{ video.url }}" rel="noopener noreferrer" target="_blank">Open on YouTube</a>{% endif %}
+{% if not video.title %}<br><span class="muted small">The source CSV carries no video title or channel, so none is shown. You can add them below.</span>{% endif %}</p></div>
+<a class="btn" href="{{ url_for('sentiment.overview') }}">← All videos</a></div>
+<div class="grid g4" style="margin-bottom:16px">
+  {{ kpi('Comments', '{:,}'.format(dist.total), 'stored in PostgreSQL') }}
+  {{ kpi('Positive', '%.1f%%'|format(dist.pct.Positive), '{:,}'.format(dist.counts.Positive) ~ ' comments') }}
+  {{ kpi('Neutral', '%.1f%%'|format(dist.pct.Neutral), '{:,}'.format(dist.counts.Neutral) ~ ' comments') }}
+  {{ kpi('Negative', '%.1f%%'|format(dist.pct.Negative), '{:,}'.format(dist.counts.Negative) ~ ' comments') }}
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Sentiment distribution</h2>{{ chart('v_dist', charts.dist) }}</div>
+  <div class="card"><h2>Average likes per comment</h2>{{ chart('v_likes', charts.likes) }}
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Sentiment</th><th class="num">Comments</th><th class="num">Avg likes</th><th class="num">Avg replies</th><th class="num">Share of likes</th></tr></thead><tbody>
+    {% for e in engagement %}<tr><td>{{ sent(e.sentiment) }}</td><td class="num">{{ '{:,}'.format(e.comments) }}</td><td class="num">{{ '%.2f'|format(e.avg_likes) }}</td><td class="num">{{ '%.2f'|format(e.avg_replies) }}</td><td class="num">{{ '%.1f'|format(e.like_share_pct) }}%</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card span2"><h2>Comment volume and sentiment over time
+    <span>{% for g in ['day','week','month','year'] %}<a class="chip {{ 'on' if grain==g }}" href="{{ url_for('sentiment.video_detail', video_id=video.id, grain=g) }}">{{ g|capitalize }}</a> {% endfor %}</span></h2>
+    {% if trend.series %}{{ chart('v_trend', charts.trend) }}
+      {% if trend.undated %}<p class="muted small">{{ '{:,}'.format(trend.undated) }} comments have no timestamp and are not in this chart.</p>{% endif %}
+      {% if extremes %}<p class="small"><strong>Most positive {{ trend.grain }}:</strong> {{ extremes.most_positive.period.strftime('%Y-%m-%d') }} ({{ '%.0f'|format(extremes.most_positive.Positive*100/extremes.most_positive.total) }}% positive of {{ extremes.most_positive.total }}) ·
+      <strong>Most negative:</strong> {{ extremes.most_negative.period.strftime('%Y-%m-%d') }} ({{ '%.0f'|format(extremes.most_negative.Negative*100/extremes.most_negative.total) }}% negative of {{ extremes.most_negative.total }}). <span class="muted">Only periods with at least {{ extremes.min_comments }} comments are compared.</span></p>{% endif %}
+    {% else %}<div class="empty">No comments carry a timestamp, so no trend can be drawn.</div>{% endif %}</div>
+  {% if trend.series %}<div class="card span2"><h2>Sentiment share over time</h2>{{ chart('v_share', charts.share) }}</div>{% endif %}
+</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Most-liked positive comments</h2>{% for c in top_pos %}<p>{{ txt(c.comment_text[:240]) }}<br><span class="muted small">{{ c.like_count }} likes{% if c.published_at %} · {{ c.published_at.strftime('%Y-%m-%d') }}{% endif %}</span></p>{% else %}<div class="empty">None</div>{% endfor %}</div>
+  <div class="card"><h2>Most-liked negative comments</h2>{% for c in top_neg %}<p>{{ txt(c.comment_text[:240]) }}<br><span class="muted small">{{ c.like_count }} likes{% if c.published_at %} · {{ c.published_at.strftime('%Y-%m-%d') }}{% endif %}</span></p>{% else %}<div class="empty">None</div>{% endfor %}</div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Analysis history</h2>
+{% if history %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Method</th><th class="num">Comments</th><th class="num">Positive</th><th class="num">Neutral</th><th class="num">Negative</th><th>Source</th></tr></thead><tbody>
+{% for a in history %}<tr><td class="nowrap">{{ a.analyzed_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ a.method }}</td><td class="num">{{ '{:,}'.format(a.total_comments) }}</td><td class="num">{{ '%.1f'|format(a.positive_pct) }}%</td><td class="num">{{ '%.1f'|format(a.neutral_pct) }}%</td><td class="num">{{ '%.1f'|format(a.negative_pct) }}%</td><td>{{ a.source }}</td></tr>{% endfor %}</tbody></table></div>
+{% if history|length > 1 %}<form method="get" class="form-row" style="margin-top:10px"><label>Older<select name="older">{% for a in history %}<option value="{{ a.id }}">{{ a.analyzed_at.strftime('%Y-%m-%d %H:%M') }} ({{ a.total_comments }})</option>{% endfor %}</select></label>
+<label>Newer<select name="newer">{% for a in history %}<option value="{{ a.id }}" {{ 'selected' if loop.first }}>{{ a.analyzed_at.strftime('%Y-%m-%d %H:%M') }} ({{ a.total_comments }})</option>{% endfor %}</select></label><button class="btn" type="submit">Compare</button></form>{% endif %}
+{% if comparison %}<div class="alert info" style="margin-top:10px">Comments {{ '%+d'|format(comparison.delta_comments) }} · Positive {{ '%+.1f'|format(comparison.delta_positive_pp) }} pp · Neutral {{ '%+.1f'|format(comparison.delta_neutral_pp) }} pp · Negative {{ '%+.1f'|format(comparison.delta_negative_pp) }} pp</div>{% endif %}
+{% else %}<div class="empty">No analyses yet.</div>{% endif %}</div>
+<div class="card" style="margin-top:16px"><h2>Comments</h2>
+<form method="get" class="form-row"><label>Sentiment<select name="sentiment"><option value="">All</option>{% for s in ['Positive','Neutral','Negative'] %}<option {{ 'selected' if sentiment==s }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Search<input type="text" name="q" value="{{ q }}" maxlength="100"></label><button class="btn" type="submit">Filter</button></form>
+<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Comment</th><th>Sentiment</th><th class="num">Score</th><th class="num">Likes</th><th>Date</th></tr></thead><tbody>
+{% for c in comments %}<tr><td>{{ txt(c.comment_text[:400], q) }}</td><td>{{ sent(c.sentiment) }}</td><td class="num">{{ '%.2f'|format(c.sentiment_score) if c.sentiment_score is not none else '—' }}</td><td class="num">{{ c.like_count }}</td><td class="nowrap">{{ c.published_at.strftime('%Y-%m-%d') if c.published_at else '—' }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No comments match.</td></tr>{% endfor %}</tbody></table></div>{{ upager(pg, pages) }}</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Video details</h2><form method="post" action="{{ url_for('sentiment.edit_video', video_id=video.id) }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Title<input type="text" name="title" value="{{ video.title or '' }}" maxlength="300"></label><label>Channel name<input type="text" name="channel_name" value="{{ video.channel_name or '' }}" maxlength="200"></label>
+    <label>URL<input type="text" name="url" value="{{ video.url or '' }}" maxlength="500"></label><button class="btn" type="submit">Save details</button></form></div>
+  <div class="card"><h2>Delete this video</h2><p class="muted small">Removes the video, its comments and its analyses from your account. This cannot be undone.</p>
+    <form method="post" action="{{ url_for('sentiment.delete_video', video_id=video.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">Delete video and comments</button></form></div>
+</div>
+{% endblock %}
