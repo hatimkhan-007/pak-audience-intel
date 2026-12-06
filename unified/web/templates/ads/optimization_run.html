@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from '_macros.html' import chart, kpi %}{% from '_ui.html' import money, ratio %}{% block title %}Optimization run{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Optimization run <span class="badge b-draft">{{ run.level }} level</span></h1><p>{{ run.created_at.strftime('%Y-%m-%d %H:%M UTC') }} · budgets are per day.</p></div><a class="btn" href="{{ url_for('ads.optimization') }}">← History</a></div>
+<div class="alert warn" role="note"><strong>Model-based estimates, not guarantees.</strong> The revenue figures below come from a fitted response model on simulated history; they are not observed results.</div>
+<div class="grid g4" style="margin-bottom:16px">{{ kpi('Daily budget', money(run.total_budget), 'unchanged total') }}{{ kpi('Est. revenue (current mix)', money(run.expected_revenue_current), 'model estimate') }}
+{{ kpi('Est. revenue (optimised)', money(run.expected_revenue_optimized), 'model estimate') }}{{ kpi('Est. ROAS', ratio(run.expected_roas_current) ~ ' → ' ~ ratio(run.expected_roas_optimized), 'model estimate') }}</div>
+{% for n in run.notes or [] %}<div class="alert info">{{ n }}</div>{% endfor %}
+<div class="card"><h2>Original vs optimised daily budget by platform</h2>{{ chart('o_cmp', chart_cfg) }}</div>
+<div class="card" style="margin-top:16px"><h2>Recommendations</h2><div class="tablewrap"><table><thead><tr><th>{{ 'Campaign' if run.level=='campaign' else 'Platform' }}</th><th>Platform</th><th class="num">Original</th><th class="num">Optimised</th><th>Action</th><th class="num">Est. ROAS</th><th>Why</th></tr></thead><tbody>
+{% for i in items %}<tr><td><strong>{{ i.entity_key }}</strong></td><td>{{ i.platform or '' }}</td><td class="num">{{ money(i.original_budget, 2) }}</td><td class="num">{{ money(i.optimized_budget, 2) }}</td><td>{{ i.action }}</td><td class="num">{{ ratio(i.expected_roas) }}</td><td class="small">{{ i.reason }}</td></tr>{% endfor %}</tbody></table></div>
+<details style="margin-top:10px"><summary>Parameters and method</summary><pre class="small">{{ run.parameters|tojson(indent=2) }}</pre></details></div>
+{% endblock %}
