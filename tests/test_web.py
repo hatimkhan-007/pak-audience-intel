@@ -1,5 +1,4 @@
 import pytest
-
 PAGES = ["/", "/content", "/audience", "/segments", "/anomalies", "/recommendations", "/posts", "/posts/P0001",
          "/comments", "/youtube", "/posts/YT-UYaY2Kb_PKI", "/comments?platform=YouTube", "/analyze", "/database", "/about", "/?platform=Instagram", "/content?platform=TikTok",
          "/comments?q=price&topic=Price%20inquiry", "/export/posts.csv", "/export/recommendations.csv", "/healthz"]
