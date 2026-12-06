@@ -43,11 +43,11 @@
 <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Not null</th><th>References</th></tr></thead><tbody>
 {% for c in t.cols %}<tr><td><code>{{ c.name }}</code></td><td>{{ c.type }}</td><td>{% if c.pk %}<span class="tag-pk">PK</span>{% endif %}{% if c.fk %}<span class="tag-fk">FK</span>{% endif %}</td><td>{{ '✓' if c.nn or c.pk }}</td><td class="small">{{ c.fk or '' }}</td></tr>{% endfor %}</tbody></table></div></details>{% endfor %}
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script nonce="{{ csp_nonce }}">
 const sql=document.getElementById('sql'),res=document.getElementById('res'),run=document.getElementById('run');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function exec(){ run.disabled=true; res.innerHTML='<span class="spin"></span> Running…';
- try{const r=await fetch('/api/sql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sql:sql.value})});const d=await r.json();
+ try{const r=await fetch('/api/sql',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('meta[name=csrf-token]').content},body:JSON.stringify({sql:sql.value})});const d=await r.json();
   if(!r.ok){res.innerHTML=`<p style="color:var(--bad)">${esc(d.error)}</p>`;return}
   res.innerHTML=`<p class="muted small">${d.rows.length} row${d.rows.length==1?'':'s'}${d.truncated?' (truncated)':''}</p><div class="tablewrap" style="max-height:420px"><table><thead><tr>${d.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r=>`<tr>${r.map(v=>`<td>${v===null?'<span class=muted>NULL</span>':esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  }catch(e){res.innerHTML='<p style="color:var(--bad)">Could not reach the server.</p>'}finally{run.disabled=false}}
