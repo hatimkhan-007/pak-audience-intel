@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% from '_macros.html' import chart, kpi %}{% from '_ui.html' import status, money, ratio, csrf %}{% block title %}{{ campaign.external_key }}{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>{{ campaign.name }} {{ status(campaign.status) }}</h1><p>{{ campaign.external_key }} · {{ campaign.platform }} · {{ campaign.objective }}{% if campaign.target_audience %} · {{ campaign.target_audience }}{% endif %}</p></div><a class="btn" href="{{ url_for('ads.overview') }}">← Campaigns</a></div>
+<div class="grid g4" style="margin-bottom:16px">
+  {{ kpi('Impressions', money(totals.impressions), 'observed') }}{{ kpi('Clicks', money(totals.clicks), 'CTR ' ~ ratio(totals.ctr, '%')) }}
+  {{ kpi('Conversions', money(totals.conversions), 'CVR ' ~ ratio(totals.cvr, '%')) }}{{ kpi('ROAS', ratio(totals.roas), 'revenue ' ~ money(totals.revenue)) }}
+  {{ kpi('Spend', money(totals.spend), 'CPC ' ~ money(totals.cpc, 2)) }}{{ kpi('CPA', money(totals.cpa, 2), 'cost per conversion') }}{{ kpi('CPM', money(totals.cpm, 2), 'per 1,000 impressions') }}
+  {{ kpi('Budget', money(campaign.budget), 'simulated planning figure' if campaign.budget_is_simulated else 'as entered') }}
+</div>
+<div class="split">
+  <div class="card"><h2>Advertisement preview <span class="sim-tag">SIMULATED</span></h2>
+    {% if preview %}<div class="preview">{{ preview|safe }}</div>
+    <p class="small" style="margin-top:10px"><strong>Headline:</strong> {{ creative.headline }}<br><strong>Description:</strong> {{ creative.description }}<br><strong>Call to action:</strong> {{ creative.call_to_action }}<br><strong>Platform:</strong> {{ creative.platform }} · <strong>Audience:</strong> {{ creative.target_audience or '—' }}<br><strong>Image reference:</strong> {{ creative.media_ref or '—' }}</p>
+    {% else %}<div class="empty">No creative stored for this campaign.</div>{% endif %}</div>
+  <div class="card"><h2>Performance over time</h2>{% if charts.money.data.labels %}{{ chart('c_money', charts.money) }}{{ chart('c_funnel', charts.funnel) }}{% else %}<div class="empty">No performance rows yet. Import daily performance for this campaign key.</div>{% endif %}</div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Linked YouTube videos</h2>
+{% if links %}<ul>{% for m, v in links %}<li><a href="{{ url_for('unified.detail', mapping_id=m.id) }}">{{ v.title or v.video_id }}</a> <span class="muted small">(link you created {{ m.created_at.strftime('%Y-%m-%d') }})</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No video is linked to this campaign. Links are created manually under <a href="{{ url_for('unified.overview') }}">Combined analytics</a>; nothing is linked automatically.</p>{% endif %}</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Edit campaign</h2><form method="post" action="{{ url_for('ads.edit_campaign', campaign_id=campaign.id) }}" class="stack">{{ csrf() }}
+    <label>Name<input type="text" name="name" value="{{ campaign.name }}" required maxlength="200"></label><label>Platform<input type="text" name="platform" value="{{ campaign.platform }}" required maxlength="40"></label>
+    <label>Objective<input type="text" name="objective" value="{{ campaign.objective }}" required maxlength="60"></label><label>Target audience<input type="text" name="target_audience" value="{{ campaign.target_audience or '' }}" maxlength="120"></label>
+    <label>Status<select name="status">{% for s in status_options %}<option {{ 'selected' if campaign.status==s }}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Budget<input type="number" name="budget" min="0" step="0.01" value="{{ campaign.budget }}"></label>
+    <label>Start<input type="date" name="start_date" value="{{ campaign.start_date or '' }}"></label><label>End<input type="date" name="end_date" value="{{ campaign.end_date or '' }}"></label>
+    <button class="btn" type="submit">Save changes</button></form></div>
+  <div class="card"><h2>Delete campaign</h2><p class="muted small">Removes the campaign, its creative, performance and links. Optimization history keeps its recorded values.</p>
+    <form method="post" action="{{ url_for('ads.delete_campaign', campaign_id=campaign.id) }}">{{ csrf() }}<button class="btn danger" type="submit">Delete campaign</button></form></div>
+</div>
+{% endblock %}
