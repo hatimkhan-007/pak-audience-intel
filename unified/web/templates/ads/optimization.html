@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_ui.html' import money, ratio, csrf %}{% block title %}Budget optimization{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Budget optimization</h1><p>Recommends how to redistribute a fixed <strong>daily</strong> budget using diminishing-returns curves fitted on your stored daily history. Results are model estimates, not guarantees.</p></div><a class="btn" href="{{ url_for('ads.overview') }}">← Campaigns</a></div>
+{% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+<div class="card"><h2>Run an optimization</h2>
+{% if not datasets %}<div class="empty">Generate or import a dataset first.</div>{% else %}
+<form method="post" action="{{ url_for('ads.run_optimization') }}" class="stack">{{ csrf() }}
+<div class="form-row"><label>Dataset<select name="dataset_id">{% for d in datasets %}<option value="{{ d.id }}">{{ d.name }} ({{ '{:,}'.format(d.record_count) }})</option>{% endfor %}</select></label>
+<label>Level<select name="level"><option value="platform">Platform</option><option value="campaign">Campaign</option></select></label>
+<label>Total daily budget<input type="number" name="total_budget" min="1" step="0.01" placeholder="historical average"></label></div>
+<div class="form-row"><label>Platform min share %<input type="number" name="min_share" value="5" min="0" max="100" step="1"></label><label>Platform max share %<input type="number" name="max_share" value="40" min="0" max="100" step="1"></label>
+<label>Max change per campaign %<input type="number" name="max_change" value="50" min="0" max="100" step="1"></label><label>Min campaign budget<input type="number" name="min_campaign_budget" value="0" min="0" step="1"></label><label>Max campaign budget (0 = none)<input type="number" name="max_campaign_budget" value="0" min="0" step="1"></label></div>
+<button class="btn primary" type="submit">Optimize</button></form>{% endif %}</div>
+<div class="card" style="margin-top:16px"><h2>History</h2>
+{% if not runs %}<div class="empty">No optimizations yet.</div>{% else %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Level</th><th class="num">Daily budget</th><th class="num">Est. revenue now</th><th class="num">Est. revenue optimised</th><th class="num">Est. ROAS</th><th></th></tr></thead><tbody>
+{% for r in runs %}<tr><td class="nowrap">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ r.level }}</td><td class="num">{{ money(r.total_budget) }}</td><td class="num">{{ money(r.expected_revenue_current) }}</td><td class="num">{{ money(r.expected_revenue_optimized) }}</td><td class="num">{{ ratio(r.expected_roas_current) }} → {{ ratio(r.expected_roas_optimized) }}</td><td><a class="btn sm" href="{{ url_for('ads.optimization_detail', run_id=r.id) }}">Open</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}</div>
+{% endblock %}
