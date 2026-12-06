@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% from '_macros.html' import kpi %}{% from '_ui.html' import money, ratio, csrf %}{% block title %}Combined analytics{% endblock %}
+{% block body %}
+<div class="pagehead"><div><h1>Combined marketing intelligence</h1><p>Sentiment from your YouTube comments next to the performance of advertising campaigns, <strong>only where you have linked a campaign to a video</strong>.</p></div></div>
+{% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+<div class="alert info" role="note">Links are created by you and are never inferred. The YouTube video and the advertising campaigns may be unrelated unless you know otherwise. Combined views show observed values side by side and do not show that sentiment causes any change in clicks, conversions or revenue.</div>
+<div class="card"><h2>Link a campaign to a video</h2>
+{% if not campaigns or not videos %}<div class="empty">You need at least one campaign (Ad campaigns) and one video (YouTube sentiment) before you can link them.</div>{% else %}
+<form method="post" action="{{ url_for('unified.create_mapping') }}" class="stack">{{ csrf() }}<div class="form-row">
+<label>Campaign<select name="campaign_id">{% for c in campaigns %}<option value="{{ c.campaign.id }}">{{ c.campaign.external_key }} — {{ c.campaign.name }}</option>{% endfor %}</select></label>
+<label>Video<select name="video_id">{% for v in videos %}<option value="{{ v.video.id }}">{{ v.video.title or v.video.video_id }} ({{ v.comments }} comments)</option>{% endfor %}</select></label>
+<label>Note (why they belong together)<input type="text" name="note" maxlength="300"></label></div>
+<button class="btn primary" type="submit">Create link</button></form>{% endif %}</div>
+<div class="card" style="margin-top:16px"><h2>Your links</h2>
+{% if mappings %}<div class="tablewrap"><table><thead><tr><th>Campaign</th><th>Video</th><th>Note</th><th>Created</th><th></th></tr></thead><tbody>
+{% for m in mappings %}<tr><td>{{ m.campaign.external_key }}<div class="muted small">{{ m.campaign.platform }}</div></td><td>{{ m.video.title or m.video.video_id }}</td><td>{{ m.mapping.note or '' }}</td><td>{{ m.mapping.created_at.strftime('%Y-%m-%d') }}</td>
+<td><a class="btn sm" href="{{ url_for('unified.detail', mapping_id=m.mapping.id) }}">Combined view</a>
+<form method="post" action="{{ url_for('unified.delete_mapping', mapping_id=m.mapping.id) }}" class="inline-form">{{ csrf() }}<button class="btn sm danger" type="submit">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No links yet, so no combined analytics are shown. The two analyses below are independent.</div>{% endif %}</div>
+{% if independent %}<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Sentiment (independent)</h2>{% for v in independent.videos %}<p><a href="{{ url_for('sentiment.video_detail', video_id=v.video.id) }}">{{ v.video.title or v.video.video_id }}</a><br><span class="muted small">{{ '{:,}'.format(v.comments) }} comments{% if v.latest %} · {{ '%.0f'|format(v.latest.positive_pct) }}% positive / {{ '%.0f'|format(v.latest.negative_pct) }}% negative{% endif %}</span></p>{% else %}<div class="empty">No videos imported.</div>{% endfor %}</div>
+  <div class="card"><h2>Campaign performance (independent)</h2>{% for p in independent.platforms %}<p><strong>{{ p.platform }}</strong><br><span class="muted small">ROAS {{ ratio(p.roas) }} · CTR {{ ratio(p.ctr_pct, '%') }} · spend {{ money(p.spend) }}</span></p>{% else %}<div class="empty">No campaigns imported.</div>{% endfor %}</div>
+</div>{% endif %}
+{% endblock %}
