@@ -1,0 +1,22 @@
+{% extends 'auth/_layout.html' %}{% set captcha_widget = true %}{% block title %}Create account{% endblock %}
+{% block card %}
+<h1>Create your account</h1>
+<p class="muted">Your imported videos, comments, campaigns and analyses are private to your account.</p>
+{% if error %}<div class="alert bad" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="{{ url_for('auth.register') }}" class="stack" data-loading-form data-confirm-form novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Full name<input type="text" name="full_name" value="{{ form.full_name }}" autocomplete="name" required minlength="2" maxlength="120">
+    {% for e in errors.get('full_name', []) %}<span class="field-error">{{ e }}</span>{% endfor %}</label>
+  <label>Email<input type="email" name="email" value="{{ form.email }}" autocomplete="email" required maxlength="254">
+    {% for e in errors.get('email', []) %}<span class="field-error">{{ e }}</span>{% endfor %}</label>
+  <label>Password
+    <span class="pw"><input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128"><button type="button" class="btn sm" data-toggle-password aria-label="Show password">Show</button></span>
+    <span class="hint">At least 12 characters, mixing three of: lowercase, uppercase, digits, symbols.</span>
+    {% for e in errors.get('password', []) %}<span class="field-error">{{ e }}</span>{% endfor %}</label>
+  <label>Confirm password<input type="password" name="confirm_password" autocomplete="new-password" required maxlength="128">
+    {% for e in errors.get('confirm_password', []) %}<span class="field-error">{{ e }}</span>{% endfor %}</label>
+  <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="register"></div>
+  <button class="btn primary" type="submit"><span class="label">Create account</span></button>
+</form>
+<p class="small">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}
