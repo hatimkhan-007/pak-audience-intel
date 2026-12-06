@@ -11,13 +11,13 @@
 {% for e in ['Price please?','Is this available in Karachi?','Ordered last week, still waiting.','Inbox me details send kar dein.','قیمت بہت زیادہ ہے','Delivery kitne din mein hogi?'] %}<button class="chip ex" type="button">{{ e }}</button>{% endfor %}</div>
 <div id="out" aria-live="polite"></div></div>
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script nonce="{{ csp_nonce }}">
 const txt=document.getElementById('txt'),out=document.getElementById('out'),go=document.getElementById('go');
 const cls=s=>({Positive:'b-pos',Negative:'b-neg'}[s]||'b-neu');
 async function run(){
   if(!txt.value.trim()){out.innerHTML='<p class="muted">Type a comment first.</p>';return}
   go.disabled=true;out.innerHTML='<span class="spin"></span> Analysing…';
-  try{const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:txt.value})});const d=await r.json();
+  try{const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('meta[name=csrf-token]').content},body:JSON.stringify({text:txt.value})});const d=await r.json();
     if(!r.ok){out.innerHTML=`<p style="color:var(--bad)">${d.error}</p>`;return}
     const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     out.innerHTML=`<div class="result"><div><b>Language</b>${esc(d.language_type)}</div><div><b>Topic</b>${esc(d.topic)}</div>
