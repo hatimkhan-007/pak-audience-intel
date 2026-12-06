@@ -19,7 +19,7 @@
 </div>
 <p class="muted small" style="margin-top:14px">Generated {{ meta.get('analysed_at','') }} UTC from the current database. Recommendations are decision support, not guarantees: validate with the A/B tests suggested above.</p>
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script nonce="{{ csp_nonce }}">
 document.querySelectorAll('#areaChips .chip').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('#areaChips .chip').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.rec[data-area]').forEach(c=>c.style.display=(!b.dataset.area||c.dataset.area===b.dataset.area)?'':'none');
