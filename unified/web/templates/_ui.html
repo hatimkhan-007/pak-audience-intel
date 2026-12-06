@@ -1,0 +1,11 @@
+{% macro upager(pg, pages) -%}
+{% if pages > 1 %}<nav class="pager" aria-label="Pagination">
+  {% if pg > 1 %}<a class="btn sm" href="{{ url_for(request.endpoint, **dict(request.view_args or {}, **dict(request.args.to_dict(), page=pg-1))) }}">← Prev</a>{% endif %}
+  <span class="muted">Page <span class="cur">{{ pg }}</span> of {{ pages }}</span>
+  {% if pg < pages %}<a class="btn sm" href="{{ url_for(request.endpoint, **dict(request.view_args or {}, **dict(request.args.to_dict(), page=pg+1))) }}">Next →</a>{% endif %}
+</nav>{% endif %}
+{%- endmacro %}
+{% macro status(s) -%}<span class="badge b-{{ s|lower }}">{{ s }}</span>{%- endmacro %}
+{% macro money(v, d=0) -%}{{ ('{:,.' ~ d ~ 'f}').format(v) if v is not none else '—' }}{%- endmacro %}
+{% macro ratio(v, suffix='x') -%}{{ ('%.2f'|format(v) ~ suffix) if v is not none else '—' }}{%- endmacro %}
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
