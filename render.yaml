@@ -1,0 +1,36 @@
+# Render Blueprint: one web service + one managed PostgreSQL database.
+# Review plans and prices in the Render dashboard before applying; nothing is created until you approve the blueprint.
+databases:
+  - name: campaign-intel-db
+    plan: free            # the free tier is time-limited and has no backups; choose a paid plan for real use
+    databaseName: audience_intel
+    user: campaign_intel
+
+services:
+  - type: web
+    name: campaign-intel
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: python manage.py migrate
+    startCommand: gunicorn wsgi:app -c gunicorn.conf.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: campaign-intel-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TURNSTILE_SITE_KEY
+        sync: false        # paste from the Cloudflare Turnstile dashboard
+      - key: TURNSTILE_SECRET_KEY
+        sync: false        # paste from the Cloudflare Turnstile dashboard (server only)
+      - key: UPLOAD_DIR
+        value: /tmp/storage   # ephemeral on the free plan; attach a persistent disk and point this at it for durable uploads
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
